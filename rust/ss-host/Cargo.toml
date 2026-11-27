@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+
+[package]
+name = "unkernel-ss-host"
+version = "0.1.0"
+edition = "2021"
+description = "Boot the unkernel wasm kernel on the wasmtime crate with real task switching (wasmtime's stack-switching runtime)"
+
+[lib]
+name = "unkernel_ss_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ss-host"
+path = "src/main.rs"
+
+[dependencies]
+wasmtime = { path = "/Users/luiz/projects/wasmtime/crates/wasmtime" }
+wasmtime-internal-fiber = { path = "/Users/luiz/projects/wasmtime/crates/fiber" }
+getrandom = "0.3"
+
+[profile.release]
+debug = false
