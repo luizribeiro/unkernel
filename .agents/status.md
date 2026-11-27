@@ -182,12 +182,24 @@ Open:
    network, BPF, keys, IPv6 and cgroup controllers if a service needs them
    (costs in kernel/config.md), the ENOSYS and illegal-instruction logging
    run on Debian.
-7. **Stack switching.** The wasm stack-switching proposal is at Phase 3,
-   behind a flag in V8 and missing from WebKit (Node 26:
-   `--experimental-wasm-wasmfx`). With a module-defined memory and stub
-   (or `fd_pread`-backed) kwblk/kwnet imports, that is what a standalone
-   WASI runtime still needs. The generic services already use WASI
-   preview 1.
+7. **Stack switching.** Standalone wasmtime hosts run the kernel without
+   JSPI (2026-11-27, aarch64 macOS): `rust/wasmtime-host/` in batch mode
+   (single-task one-shots: the suspending imports answered
+   synchronously), and `rust/ss-host/` with real task switching (each
+   kernel task on its own native stack; `wasm_switch_to` switches
+   between them with a native stack-switch primitive, and a forked task
+   gets a wasmtime continuation fiber that enters `ret_from_fork`
+   through the normal entry; one-shot kernels run to completion, the
+   process exits with the kernel's code). The switching one needs the
+   wasm stack-switching proposal on wasmtime: x86_64 is upstream, and
+   the AArch64 port is 15 commits on the local checkout's main (the
+   runtime's continuation bootstrap and Cranelift's basic-model
+   `stack_switch`, the full spec suite green; not upstream yet). On the
+   browser side the proposal is at Phase 3, behind a flag in V8 and
+   missing from WebKit (Node 26: `--experimental-wasm-wasmfx`); with a
+   module-defined memory and stub (or `fd_pread`-backed) kwblk/kwnet
+   imports, that is what a standalone WASI runtime still needs. The
+   generic services already use WASI preview 1.
 8. **SMP** (experimental; kernel/smp.md; js.md, CPU threads; web.md,
    Several CPUs). The SMP kernel is a second build of the same tree, one
    kernel instance per CPU thread on a shared memory (so cross-origin
