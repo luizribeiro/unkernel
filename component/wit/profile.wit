@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Luiz Ribeiro
+interface profile {
+    record sample {
+        pc: u64,
+        instructions: u64,
+        thread: u32,
+        process: u32,
+        command: list<u8>,
+        file: list<u8>,
+        file-offset: u64,
+    }
+    // Set the guest instruction interval. Zero stops sampling; drain remaining samples.
+    set-period: func(instructions: u64) -> bool;
+    drain: func() -> list<sample>;
+    dropped: func() -> u32;
+}

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Luiz Ribeiro
+[package]
+name = "unkernel-component-build"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+wasm-encoder = "=0.263.0"
+wasmparser = { version = "=0.263.0", default-features = false, features = ["std", "component-model", "simd"] }

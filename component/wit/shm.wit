@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Luiz Ribeiro
+interface shm {
+    enum operation { %open, create, refresh, check, close }
+    record region { id: u32, generation: u32, size: u64, writable: bool, guest-owned: bool }
+    enable: func() -> result<_, u32>;
+    // One control request at a time. Open/create resolve a name in /dev/shm.
+    // Create uses flags as the file mode. Refresh accepts flag 1 to force repinning.
+    submit: func(op: operation, id: u32, %flags: u32, size: u64, name: string) -> result<_, u32>;
+    // Drive vm.step until ready. A negative kernel reply is a Linux errno.
+    reply: func() -> option<s32>;
+    info: func(id: u32) -> option<region>;
+    // Copy at most 64 KiB per call across the kernel's pinned pages.
+    read: func(id: u32, offset: u64, length: u32) -> result<list<u8>, u32>;
+    write: func(id: u32, offset: u64, data: list<u8>) -> result<_, u32>;
+}

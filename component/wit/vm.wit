@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2026 Luiz Ribeiro
+package unkernel:vm@0.1.0;
+
+interface vm {
+    variant step-result {
+        progress,
+        wait-for-input,
+        // Absolute deadline in WASI monotonic-clock nanoseconds.
+        timer(u64),
+        exited(u32),
+    }
+
+    // Boots the bundled BusyBox initramfs. Call once per instance.
+    boot: func() -> result<_, string>;
+    // Returns the number of bytes accepted by the bounded console queue.
+    push-input: func(data: list<u8>) -> u32;
+    step: func() -> step-result;
+    read-output: func(max: u32) -> list<u8>;
+    shutdown: func();
+
+    enum socket-phase { connecting, open, closed, reset }
+    record socket-info {
+        phase: socket-phase,
+        readable: u32,
+        writable: u32,
+        read-eof: bool,
+    }
+    // Nonblocking guest-only AF_VSOCK streams (kwtty listens on port 1022).
+    // Errors are Linux errno numbers: EAGAIN=11, EBADF=9, EPIPE=32,
+    // ECONNRESET=104, ECONNREFUSED=111. Drive step() to advance connections.
+    // At most eight handles per VM; close releases a handle. There is no
+    // automatic connect timeout: callers cancel a pending open with close.
+    socket-open: func(port: u32) -> result<u32, u32>;
+    // Returns at most 64 KiB. Empty means EOF, except when max is zero.
+    // Buffered bytes precede a peer reset error. EAGAIN means no data yet.
+    socket-read: func(socket: u32, max: u32) -> result<list<u8>, u32>;
+    // Returns bytes accepted into the bounded device packet queue. May be
+    // partial; retry the remainder after step(), EAGAIN means no room yet.
+    socket-write: func(socket: u32, data: list<u8>) -> result<u32, u32>;
+    // Half-close flags: 1 discards incoming bytes, 2 sends EOF after queued
+    // outgoing bytes. The handle remains valid for reads and status queries.
+    socket-shutdown: func(socket: u32, %flags: u32) -> result<_, u32>;
+    // Discards unread bytes, shuts down both directions, releases the handle.
+    socket-close: func(socket: u32) -> result<_, u32>;
+    socket-status: func(socket: u32) -> result<socket-info, u32>;
+    // Guest-initiated streams. Register before boot if desired. Accepted and
+    // unaccepted connections share the same eight-handle bound. Full backlog
+    // rejects new connections with RST. Listening alone uses no stream slot.
+    socket-listen: func(port: u32) -> result<_, u32>;
+    socket-accept: func(port: u32) -> result<u32, u32>;
+    // Drops pending accepts; accepted handles remain valid until closed.
+    socket-unlisten: func(port: u32) -> result<_, u32>;
+
+    // Optional raw Ethernet device. Enable before boot, otherwise no eth0.
+    // The caller supplies policy and routing; the component imports no host networking.
+    // Ethernet frames are bounded to 65549 bytes (including kernel TSO
+    // superframes); each direction holds at most 32 frames. EAGAIN=11
+    // means the guest-bound queue is full.
+    net-enable: func() -> result<_, u32>;
+    // Stop routing an idle NIC (EBUSY if frames remain). An existing NIC can
+    // be attached again with a new backend. Host grants stay outside snapshots.
+    net-detach: func() -> result<_, u32>;
+    net-input: func(frame: list<u8>) -> result<_, u32>;
+    // Empty list means no guest frame queued. TCP handles packet loss when
+    // the bounded guest-to-host queue is full.
+    net-output: func() -> list<u8>;
+}
+
+interface block {
+    record request {
+        disk: u32,
+        // kwblk operation: read, write or flush (0, 1 or 2).
+        op: u32,
+        offset: u64,
+        size: u32,
+        data: list<u8>,
+    }
+    attach: func(size: u64, read-only: bool) -> bool;
+    next: func() -> option<request>;
+    complete: func(success: bool, data: list<u8>) -> bool;
+}
+
+world guest {
+    import wasi:clocks/monotonic-clock@0.2.0;
+    import wasi:clocks/wall-clock@0.2.0;
+    import wasi:random/random@0.2.0;
+    export vm;
+    export block;
+    export snapshot;
+    export shm;
+    export profile;
+}

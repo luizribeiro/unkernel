@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (c) 2026 Luiz Ribeiro
+// WASI 0.2.0 signature used by the component, restricted to required functions.
+package wasi:random@0.2.0;
+
+interface random {
+    get-random-u64: func() -> u64;
+}

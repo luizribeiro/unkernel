@@ -12,6 +12,7 @@ Run the row for what you changed, and no more.
 
 | Change | Quick check |
 | --- | --- |
+| Wasmtime component (`component/`) | `component/check.sh` (UP bundle, adapter ABI and a structured guest command). See `component/README.md` for device and kernel checks. |
 | Emulator (`src/`, `test/guest/`, `include/`) | `zig build test` |
 | Kernel, `kw_emu.h`, JIT | `kernel/build.sh kernel`; `node js/cli.ts --append "console=hvc0 rdinit=/usr/bin/kwtest"` (`kwtest: 0 failure(s)`, exit 0); for JIT changes, again with `--no-jit` |
 | JIT control flow, regions, budget or polls | the row above; `zig build test -Dkwemu-a64-fuzz=20000` (the A64 block fuzz; a64/jit.md) |

@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Luiz Ribeiro
+interface snapshot {
+    enum capture-state { idle, pending, ready, failed }
+    record image {
+        version: u32,
+        bytes: u32,
+        monotonic-ns: u64,
+    }
+
+    // Drive VM steps until capture-status returns ready or failed. At ready
+    // Linux has parked its tasks and the VM stays paused through transfer.
+    request-capture: func() -> bool;
+    capture-status: func() -> capture-state;
+    // Live connections must be closed and device queues must be idle.
+    begin-capture: func() -> option<image>;
+    // Offsets are multiples of 65536. Returns an empty list for invalid reads.
+    read-chunk: func(offset: u32) -> list<u8>;
+    end-capture: func(success: bool);
+
+    // Restore to a fresh instance of the exact component. Before restoring,
+    // reattach and verify any block devices. Discard a failed restore instance.
+    // On the next step Linux restarts its parked tasks and reseeds its RNG.
+    begin-restore: func(snapshot: image) -> bool;
+    // Supply every chunk in offset order, including chunks consisting of zeros.
+    write-chunk: func(offset: u32, data: list<u8>) -> bool;
+    finish-restore: func() -> bool;
+}

@@ -683,6 +683,8 @@ build steps. [AGENTS.md](AGENTS.md) and [.agents/](.agents/) hold the
 contributor notes: the kernel, its devices and the guest image, invariants,
 workflows, which tests to run, and the [roadmap](.agents/status.md).
 
+The Rust host can boot the UP bundle as a standalone WebAssembly component in Wasmtime. [Build and run the component](component/README.md)
+
 ## 🙏 Credits
 
 Made with ♥ by [Pooya Parsa](https://x.com/_pi0_) ([pi0](https://github.com/pi0)), sponsored by
